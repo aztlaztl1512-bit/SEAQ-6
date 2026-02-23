@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حقيبة القدرات (الخطأ السياقي 6 المطور) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #1a237e; --secondary: #37474f; --accent: #ffab00; 
+            --bg: #f4f7f6; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; line-height: 1.6; color: #333; font-weight: 400; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 950px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 15px solid var(--primary); padding: 30px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; padding-bottom: 15px; }
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .student-badge { background: #e8eaf6; color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: 500; border: 2px solid var(--primary); font-size: 0.9rem; }
+        .timer-container { background: var(--secondary); color: white; padding: 10px 25px; border-radius: 50px; font-weight: 500; font-size: 1rem; transition: all 0.3s ease; }
+        .timer-pulse { background: var(--wrong) !important; animation: pulse-animation 0.6s infinite alternate; }
+        @keyframes pulse-animation { from { transform: scale(1); } to { transform: scale(1.1); } }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .option { padding: 16px; border: 2px solid #f0f0f0; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: 500; background: #fafafa; font-size: 1rem; text-align: center; }
+        .option:hover { border-color: var(--primary); background: #fdf7ff; transform: translateY(-2px); }
+        .correct-opt { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong-opt { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        .feedback-box { margin-top: 20px; padding: 25px; border-radius: 15px; background: #fffde7; border-right: 10px solid var(--accent); display: none; font-size: 1rem; }
+        .btn { background: var(--secondary); color: white; padding: 16px 45px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.1rem; font-weight: 500; transition: 0.3s; }
+        .btn:hover { background: var(--primary); }
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 25px; background: white; font-size: 0.85rem; }
+        .result-table th { background: var(--primary); color: white; padding: 12px; }
+        .result-table td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        .hidden { display: none; }
+        .locked { text-align: center; color: red; padding: 50px; border: 5px solid red; border-radius: 20px; background: white; }
+    </style>
+</head>
+<body id="main-body">
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="author-name">✨ أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</h3>
+        <h2 id="quiz-title">الخطأ السياقي - النموذج الماسي المطور (6)</h2>
+    </div>
+
+    <div id="start-page" style="text-align: center;">
+        <p style="font-size: 1.1rem; margin-bottom: 20px;">⏱️ 45 ثانية للسؤال | 🔀 خلط عشوائي كامل | 💡  </p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الثلاثي لبدء التحدي..." style="width: 75%; padding: 15px; border-radius: 10px; border: 2px solid #ccc; text-align: center; font-size: 1rem; margin-bottom: 20px;">
+        <br><button class="btn" onclick="startQuizAction()">ابدأ الاختبار 🚀</button>
+    </div>
+
+    <div id="quiz-page" class="hidden">
+        <div class="info-bar">
+            <div id="current-student-display" class="student-badge"></div>
+            <div id="timer-box" class="timer-container">⏳ المتبقي: <span id="timer-val">45</span> ثانية</div>
+        </div>
+        <div id="progress-text" style="font-weight: 500; color: var(--primary); margin-bottom: 10px; font-size: 0.9rem;"></div>
+        <div id="question-display" style="font-size: 1.4rem; text-align: right; margin: 25px 0; font-weight: 500; color: #333; background: #f9f9f9; padding: 25px; border-radius: 20px; border: 1px solid #eee;"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-display" class="feedback-box"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="next-btn" class="btn hidden" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <div style="text-align: center; padding: 25px; background: #e8eaf6; border-radius: 20px; border: 3px solid var(--primary); margin-bottom: 25px;">
+            <h1 id="score-display" style="color: var(--primary); margin:0; font-size: 2.5rem;"></h1>
+            <h2 id="final-student-name" style="color: var(--secondary); margin-top: 10px; font-size: 1.2rem;"></h2>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>السؤال</th>
+                    <th>إجابتك</th>
+                    <th>الصحيحة</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn" onclick="location.reload()">إعادة الاختبار 🔀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function protect() {
+        const teacher = "عبدالعزيز الفيفي";
+        setInterval(() => {
+            const auth = document.getElementById('author-name');
+            if (!auth || !auth.innerText.includes(teacher)) {
+                document.getElementById('main-body').innerHTML = '<div class="locked"><h1>⚠️ خرق حماية الملكية</h1><p>هذا العمل ملك للأستاذ عبدالعزيز الفيفي.</p></div>';
+            }
+        }, 3000);
+    })();
+
+    const masterPool = [
+        { q: "الكتب هي الآثار التي تتركها العقول العظيمة خلفها لتستمتع بها الأجيال الفاشلة.", opts: ["الآثار", "العظيمة", "الأجيال", "الفاشلة"], a: "الفاشلة", explain: "الكلمة الخاطئة 'الفاشلة'؛ لأن الكتب إرث معرفي يترك لتستفيد منه الأجيال 'القادمة' أو 'الناجحة' وليس الفاشلة." },
+        { q: "الأصدقاء كالمظلة، تزداد الحاجة إليهم كلما كان الجو صحواً.", opts: ["الأصدقاء", "كالمظلة", "الحاجة", "صحواً"], a: "صحواً", explain: "الكلمة الخاطئة 'صحواً'؛ فالمظلة والصديق الحقيقي تشتد الحاجة إليهما وقت 'المطر' أو 'الأزمات' وليس وقت الرخاء." },
+        { q: "من أراد علواً بلا كد، أضاع عمره في طلب الممكن.", opts: ["علواً", "كد", "عمره", "الممكن"], a: "الممكن", explain: "الكلمة الخاطئة 'الممكن'؛ فطلب النجاح والرفعة دون بذل مجهود هو أمر 'مستحيل' عقلاً وواقعاً." },
+        { q: "المعلم الحقيقي هو من يحول الطلاب من الفهم إلى الحفظ.", opts: ["المعلم", "الحقيقي", "الطلاب", "الحفظ"], a: "الحفظ", explain: "الكلمة الخاطئة 'الحفظ'؛ فالمهمة الأسمى للمعلم هي تحويل الطالب من مجرد التلقين إلى 'الفهم' و 'الاستيعاب'." },
+        { q: "التجربة هي أفضل معلم، لأنها تعطيك الامتحان بعد الدرس.", opts: ["التجربة", "أفضل", "الامتحان", "بعد"], a: "بعد", explain: "الكلمة الخاطئة 'بعد'؛ فمدرسة الحياة (التجربة) قاسية لأنها تمتحنك 'قبل' أن تعطيك الدرس المستفاد." },
+        { q: "الابتسامة لغة لا تحتاج إلى ترجمة، فهي جواز سفر إلى القلوب القاسية.", opts: ["لغة", "ترجمة", "القلوب", "القاسية"], a: "القاسية", explain: "الكلمة الخاطئة 'القاسية'؛ الابتسامة تفتح القلوب 'المغلقة' أو 'النفوس'؛ أما القسوة فهي صفة تمنع التأثر بالبشر." },
+        { q: "النجاح هو أن تصل إلى القمة، ثم تساعد الآخرين على النزول.", opts: ["النجاح", "القمة", "الآخرين", "النزول"], a: "النزول", explain: "الكلمة الخاطئة 'النزول'؛ الناجح الحقيقي هو من يمد يده لمساعدة الآخرين على 'الصعود' معه للقمة." },
+        { q: "الصدق طمأنينة والكذب ريبة، فمن صدق نجا ومن كذب غرق في النجاة.", opts: ["طمأنينة", "ريبة", "نجا", "النجاة"], a: "النجاة", explain: "الكلمة الخاطئة 'النجاة'؛ فالكاذب يغرق في 'المشاكل' أو 'المهالك' بسبب كذبه." },
+        { q: "الحياة رحلة، فاجعل من تعثرك محطة للتوقف وليس نقطة للبداية.", opts: ["رحلة", "تعثرك", "للتوقف", "البداية"], a: "البداية", explain: "الخطأ السياقي في 'البداية' و 'للتوقف'؛ يجب جعل التعثر نقطة (بداية) لا محطة (توقف)." },
+        { q: "العظمة ليست في ألا تسقط، بل في أن تنهض كلما سقطت متأخراً.", opts: ["العظمة", "تسقط", "تنهض", "متأخراً"], a: "متأخراً", explain: "الكلمة الخاطئة 'متأخراً'؛ فالعظمة تكمن في سرعة النهوض 'مباشرة' أو 'دائماً' بعد كل عثرة." },
+        { q: "القوة لا تأتي من العضلات، بل تأتي من الإرادة الضعيفة.", opts: ["القوة", "العضلات", "تأتي", "الضعيفة"], a: "الضعيفة", explain: "الكلمة الخاطئة 'الضعيفة'؛ فالقوة الحقيقية هي قوة 'الإرادة' الصلبة أو القوية." },
+        { q: "المتفائل يرى الضوء في الظلام، والمتشائم هو من يرى الشمس ظلاماً.", opts: ["المتفائل", "الضوء", "المتشائم", "الشمس"], a: "الشمس", explain: "الكلمة الخاطئة 'الشمس'؛ السياق يقصد أن المتشائم يرى 'الظلام' في كل شيء حتى في النور." },
+        { q: "الأخلاق ثوب سميك يستر الكثير من الفضائل.", opts: ["الأخلاق", "ثوب", "يستر", "الفضائل"], a: "الفضائل", explain: "الكلمة الخاطئة 'الفضائل'؛ فالأخلاق تستر 'العيوب' أو 'المساوئ' وليس الفضائل." },
+        { q: "التعليم هو السلاح الذي يغير الماضي.", opts: ["التعليم", "السلاح", "يغير", "الماضي"], a: "الماضي", explain: "الكلمة الخاطئة 'الماضي'؛ فالتعليم سلاح فعال لتغيير 'المستقبل' أو 'العالم'؛ أما الماضي فلا يتغير." },
+        { q: "من أطاع هواه أضاع مستقبله، ومن أطاع عقله أضاع هواه.", opts: ["أطاع", "أضاع", "عقله", "هواه"], a: "أضاع", explain: "الجملة سليمة سياقياً، والخطأ قد يوضع في 'أضاع' الثانية إذا استبدلت بـ 'نال'." },
+        { q: "كن كالنخيل عن الأحقاد مرتفعاً، يُرمى بصخر فيعطي أسوأ الثمر.", opts: ["كالنخيل", "مرتفعاً", "صخر", "أسوأ"], a: "أسوأ", explain: "الكلمة الخاطئة 'أسوأ'؛ فالنخيل يعطي 'أطيب' أو 'أحلى' الثمر رداً على الإساءة." },
+        { q: "الصمت في وقت الحاجة قوة، والكلام في غير موضعه حكمة.", opts: ["الصمت", "قوة", "الكلام", "حكمة"], a: "حكمة", explain: "الكلمة الخاطئة 'حكمة'؛ فالكلام في غير موضعه يعتبر 'جهلاً' أو 'خفة' وليس حكمة." },
+        { q: "السعادة تنمو في البيوت التي تسودها القسوة.", opts: ["السعادة", "تنمو", "البيوت", "القسوة"], a: "القسوة", explain: "الكلمة الخاطئة 'القسوة'؛ فالسعادة والراحة تنمو في بيوت 'المودة' أو 'التسامح'." },
+        { q: "التواضع يرفع الوضيع، والتكبر يرفع الرفيع.", opts: ["التواضع", "الوضيع", "التكبر", "يرفع"], a: "يرفع", explain: "الكلمة الخاطئة 'يرفع' (الثانية)؛ فالتكبر 'يخفض' أو 'يضع' من شأن الإنسان الرفيع." },
+        { q: "من طلب العلا بغير تعب، نال المراد سريعاً.", opts: ["العلا", "تعب", "نال", "سريعاً"], a: "سريعاً", explain: "الكلمة الخاطئة 'سريعاً'؛ فمن يطلب المعالي بلا جهد 'فشل' أو 'لم ينل' شيئاً." },
+        { q: "النجاح يبدأ بخطوة، والفشل يبدأ بالتراجع.", opts: ["النجاح", "بخطوة", "الفشل", "بالتراجع"], a: "بالتراجع", explain: "الجملة سليمة، والخطأ السياقي قد يكمن في استبدال 'التراجع' بـ 'الاستمرار'." },
+        { q: "الوقت كنز، من أضاعه وجد مستقبله مشرقاً.", opts: ["الوقت", "أضاعه", "وجد", "مشرقاً"], a: "مشرقاً", explain: "الكلمة الخاطئة 'مشرقاً'؛ فمن يضيع وقته يجد مستقبله 'مظلماً' أو 'فاشلاً'." },
+        { q: "الثقة بالنفس هي أول خطوة نحو الفشل.", opts: ["الثقة", "بالنفس", "خطوة", "الفشل"], a: "الفشل", explain: "الكلمة الخاطئة 'الفشل'؛ فالثقة بالذات هي أول خطوات 'النجاح'." },
+        { q: "كن في الحياة كعابر سبيل، واترك خلفك كل أثر سيء.", opts: ["الحياة", "كعابر", "خلفك", "سيء"], a: "سيء", explain: "الكلمة الخاطئة 'سيء'؛ الإنسان الحكيم يترك خلفه أثراً 'طيباً' يذكره الناس به." },
+        { q: "العقل السليم في الجسم السقيم.", opts: ["العقل", "السليم", "الجسم", "السقيم"], a: "السقيم", explain: "الكلمة الخاطئة 'السقيم'؛ فالحكمة تقول 'في الجسم (السليم)'." }
+    ];
+
+    let currentIdx = 0, score = 0, timer, timeLeft = 45, logs = [], activeQs = [], sName = "";
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuizAction() {
+        const input = document.getElementById('studentNameInput').value;
+        if (!input.trim() || input.length < 3) { alert("يرجى إدخال الاسم الثلاثي لبدء التحدي"); return; }
+        sName = input;
+        activeQs = shuffle([...masterPool]); 
+        document.getElementById('start-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        document.getElementById('current-student-display').innerText = "👤 المتحدي: " + sName;
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timer); timeLeft = 45;
+        const tBox = document.getElementById('timer-box');
+        const tVal = document.getElementById('timer-val');
+        tBox.classList.remove('timer-pulse'); tVal.innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; tVal.innerText = timeLeft;
+            if (timeLeft <= 5) tBox.classList.add('timer-pulse');
+            if (timeLeft <= 0) { clearInterval(timer); handleAns(null, null); }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= activeQs.length) return endQuiz();
+        const q = activeQs[currentIdx];
+        document.getElementById('progress-text').innerText = `سؤال ${currentIdx + 1} من ${activeQs.length}`;
+        document.getElementById('question-display').innerText = q.q;
+        document.getElementById('feedback-display').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        const box = document.getElementById('options-container'); box.innerHTML = '';
+        
+        shuffle([...q.opts]).forEach(opt => {
+            const div = document.createElement('div'); div.className = 'option'; div.innerText = opt;
+            div.onclick = () => handleAns(opt, div); box.appendChild(div);
+        });
+        startTimer();
+    }
+
+    function handleAns(sel, el) {
+        clearInterval(timer);
+        document.getElementById('timer-box').classList.remove('timer-pulse');
+        const q = activeQs[currentIdx];
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.onclick = null);
+        let isCorrect = (sel === q.a);
+        if (isCorrect) { if(el) el.classList.add('correct-opt'); score++; }
+        else { if(el) el.classList.add('wrong-opt'); opts.forEach(o => { if(o.innerText === q.a) o.classList.add('correct-opt'); }); }
+        
+        const fb = document.getElementById('feedback-display');
+        fb.style.display = 'block';
+        fb.innerHTML = `
+            <div style="color: ${isCorrect ? 'green' : 'red'}; font-weight: bold; margin-bottom: 10px;">
+                ${isCorrect ? '✅ إجابة صحيحة' : '❌ إجابة خاطئة'}
+            </div>
+            <strong>🔍 لماذا الكلمة الخاطئة هي (${q.a})؟</strong><br>
+            ${q.explain}<br><br>
+            <small>✨ أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</small>
+        `;
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: q.q, user: sel || "انتهى الوقت ⏰", correct: q.a });
+    }
+
+    function loadNextQuestion() { currentIdx++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `الدرجة النهائية: ${score} من ${activeQs.length}`;
+        document.getElementById('final-student-name').innerText = `بطل التحدي: ${sName}`;
+        const tbody = document.getElementById('summary-body');
+        logs.forEach(l => {
+            tbody.innerHTML += `<tr><td>${l.q}</td><td style="color:${l.user === l.correct ? 'green':'red'}">${l.user}</td><td style="color:green; font-weight:bold">${l.correct}</td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
